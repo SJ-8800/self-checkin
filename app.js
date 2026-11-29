@@ -1233,6 +1233,22 @@
     if (root) root.innerHTML = "";
   }
 
+  /* If staff change fuel or plate after a contract was generated, drop the
+     stale PDF and print images so the next summary visit rebuilds them.
+     Do not await generation inside the print/share click. */
+  function invalidateGeneratedContract() {
+    if (!state.pdfBlob && !state.pdfUrl && !state.printReady) return;
+    if (state.pdfUrl) {
+      URL.revokeObjectURL(state.pdfUrl);
+      state.pdfUrl = null;
+    }
+    state.pdfBlob = null;
+    clearPrintRoot();
+    setPrintButtonState();
+    const dl = $("#btn-download");
+    if (dl) dl.disabled = true;
+  }
+
   function waitForImages(imgs) {
     return Promise.all(imgs.map((img) => {
       if (img.complete && img.naturalWidth) return Promise.resolve();
@@ -1637,13 +1653,16 @@
     $("#staff-modal").classList.remove("hidden");
   }
   function closeStaff() {
+    const prevPlate = state.plateNumber;
     readStaffPlate();
+    if (prevPlate !== state.plateNumber) invalidateGeneratedContract();
     $("#btn-staff").classList.remove("hidden");
     $("#staff-modal").classList.add("hidden");
     updateStaffChips();
     if (state.screen === "compensation") renderCompensation();
     if (state.screen === "rules") renderRules();
     else renderFuelGuide();
+    if (state.screen === "summary") prepareSummary();
   }
 
   /* ---------- Confirm reset ---------- */
@@ -1678,14 +1697,18 @@
     });
     $all(".choice[data-fuel]").forEach((b) => {
       b.addEventListener("click", () => {
-        state.fuel = b.dataset.fuel || null;
+        const next = b.dataset.fuel || null;
+        if (next !== state.fuel) invalidateGeneratedContract();
+        state.fuel = next;
         $all(".choice[data-fuel]").forEach((x) => x.classList.toggle("selected", x === b));
       });
     });
     const plateInput = $("#staff-plate");
     if (plateInput) {
       plateInput.addEventListener("input", () => {
-        state.plateNumber = normalizePlate(plateInput.value) || null;
+        const next = normalizePlate(plateInput.value) || null;
+        if (next !== state.plateNumber) invalidateGeneratedContract();
+        state.plateNumber = next;
       });
     }
 
