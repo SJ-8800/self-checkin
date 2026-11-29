@@ -541,22 +541,44 @@
     return L.notSet;
   }
 
+  function updateStaffCurrentFuel() {
+    const el = $("#staff-current-fuel");
+    if (!el) return;
+    const fuel = isValidFuel(state.fuel) ? state.fuel : null;
+    if (fuel) {
+      el.textContent = "現在の油種（反映済み）：" + fuelLabelWithColor(fuel, "ja");
+      el.classList.remove("is-unset");
+    } else {
+      el.textContent = "現在の油種（反映済み）：未選択";
+      el.classList.add("is-unset");
+    }
+  }
+
   function updateStaffChips() {
     const box = $("#staff-status");
-    if (!box) return;
-    // Always Japanese on the language screen so guests are not shown English staff hints.
-    const ja = UI.ja;
-    if (state.vehicleClass === "compact" || state.vehicleClass === "other") {
-      const label = state.vehicleClass === "compact" ? ja.compact : ja.other;
-      box.innerHTML = `<span class="chip ok" lang="ja" data-testid="staff-class-set">${ja.class}：${label}</span>`;
-    } else {
-      // Hide the class line when unset so guests don't see 「車両クラス：未設定」.
-      box.innerHTML = "";
+    if (box) {
+      // Always Japanese on the language screen so guests are not shown English staff hints.
+      const ja = UI.ja;
+      const chips = [];
+      if (state.vehicleClass === "compact" || state.vehicleClass === "other") {
+        const label = state.vehicleClass === "compact" ? ja.compact : ja.other;
+        chips.push(`<span class="chip ok" lang="ja" data-testid="staff-class-set">${ja.class}：${label}</span>`);
+      }
+      const fuel = isValidFuel(state.fuel) ? state.fuel : null;
+      if (fuel) {
+        chips.push(`<span class="chip ok fuel-chip ${fuel}" lang="ja" data-testid="staff-fuel-set">油種：${escapeHtml(fuelLabelWithColor(fuel, "ja"))}</span>`);
+      }
+      const plate = normalizePlate(state.plateNumber);
+      if (plate) {
+        chips.push(`<span class="chip ok" lang="ja" data-testid="staff-plate-set">ナンバー：${escapeHtml(plate)}</span>`);
+      }
+      box.innerHTML = chips.join("");
     }
     const btn = $("#btn-staff");
     if (btn) {
       btn.classList.toggle("needs-class", !state.vehicleClass);
     }
+    updateStaffCurrentFuel();
   }
 
   /* ---------- Rules ---------- */
@@ -1204,7 +1226,7 @@
     }
     clearPrintRoot();
     const dataUrl = commitSignature();
-    const blob = await fillContractPdf({
+    const fillOpts = {
       lang: state.lang,
       plan: state.plan,
       signatureDataUrl: dataUrl,
@@ -1213,11 +1235,30 @@
       thirdPartyAck: !!state.thirdPartyAck,
       fuel: isValidFuel(state.fuel) ? state.fuel : null,
       plateNumber: normalizePlate(state.plateNumber)
-    });
+    };
+    // Bare PDF (no fuel/plate overlay) for #print-root, so canvas fillText
+    // is the only text in those boxes and cannot ghost over a pdf.js draw.
+    const bare = await fillContractPdf(Object.assign({}, fillOpts, { skipFuelPlate: true }));
+    const stamp = window.stampFuelAndPlateOnPdf;
+    let blob = bare;
+    try {
+      if (typeof stamp === "function") {
+        blob = await stamp(bare, {
+          lang: fillOpts.lang,
+          fuel: fillOpts.fuel,
+          plateNumber: fillOpts.plateNumber
+        });
+      } else {
+        blob = await fillContractPdf(Object.assign({}, fillOpts, { skipFuelPlate: false }));
+      }
+    } catch (err) {
+      console.error(err);
+      blob = await fillContractPdf(Object.assign({}, fillOpts, { skipFuelPlate: false }));
+    }
     state.pdfBlob = blob;
     state.pdfUrl = URL.createObjectURL(blob);
     try {
-      await preparePrintRoot(blob);
+      await preparePrintRoot(bare);
     } catch (err) {
       console.error(err);
       clearPrintRoot();
@@ -1259,9 +1300,73 @@
     }));
   }
 
+  const PRINT_FONT_STACK = '"Hiragino Sans","Hiragino Kaku Gothic ProN","PingFang SC","PingFang TC","Apple SD Gothic Neo","Thonburi","Overlay CJK","Overlay Thai",sans-serif';
+
+  async function ensurePrintFonts() {
+    if (document.fonts && document.fonts.load) {
+      const loads = [
+        document.fonts.load('10px "Overlay CJK"'),
+        document.fonts.load('10px "Overlay Thai"'),
+        document.fonts.load('10px "Hiragino Sans"'),
+        document.fonts.load('10px "PingFang SC"'),
+        document.fonts.load('10px "Apple SD Gothic Neo"'),
+        document.fonts.load('10px "Thonburi"')
+      ];
+      await Promise.all(loads.map((p) => p.catch(() => null)));
+      if (document.fonts.ready) await document.fonts.ready.catch(() => null);
+    }
+  }
+
+  function contractFuelText(lang, fuel) {
+    if (typeof window.contractFuelLabel === "function") {
+      return window.contractFuelLabel(lang, fuel) || "";
+    }
+    const table = {
+      zh: { regular: "普通汽油（红色）", premium: "高级汽油（黄色）", diesel: "柴油（绿色）" },
+      en: { regular: "Regular Gasoline (Red)", premium: "High-octane Gasoline (Yellow)", diesel: "Diesel (Green)" },
+      ja: { regular: "レギュラー（赤）", premium: "ハイオク（黄）", diesel: "軽油（緑）" },
+      ko: { regular: "휘발유(빨강)", premium: "고급휘발유(노랑)", diesel: "경유(초록)" },
+      th: { regular: "เบนซิน (แดง)", premium: "พรีเมียม (เหลือง)", diesel: "ดีเซล (เขียว)" }
+    };
+    const row = table[lang] || table.en;
+    return (fuel && row[fuel]) || "";
+  }
+
+  function drawFuelPlateOnCanvas(ctx, pageWidthPt) {
+    const layout = window.FUEL_PLATE_LAYOUT || {
+      plate: { x: 435.5, baselineTop: 39.75, maxWidth: 134.5, size: 10 },
+      fuel:  { x: 435.5, baselineTop: 76.50, maxWidth: 134.5, size: 10, minSize: 7 }
+    };
+    const scale = ctx.canvas.width / pageWidthPt;
+    const plate = normalizePlate(state.plateNumber) || "";
+    const fuelText = contractFuelText(state.lang, isValidFuel(state.fuel) ? state.fuel : null);
+    ctx.save();
+    ctx.fillStyle = "#3a3a3a";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    if (plate && layout.plate) {
+      ctx.font = (layout.plate.size * scale) + "px " + PRINT_FONT_STACK;
+      ctx.fillText(plate, layout.plate.x * scale, layout.plate.baselineTop * scale);
+    }
+    if (fuelText && layout.fuel) {
+      let size = layout.fuel.size;
+      const minSize = layout.fuel.minSize || 7;
+      const maxW = layout.fuel.maxWidth * scale;
+      ctx.font = (size * scale) + "px " + PRINT_FONT_STACK;
+      const width = ctx.measureText(fuelText).width;
+      if (width > maxW) {
+        size = Math.max(minSize, size * (maxW / width));
+        ctx.font = (size * scale) + "px " + PRINT_FONT_STACK;
+      }
+      ctx.fillText(fuelText, layout.fuel.x * scale, layout.fuel.baselineTop * scale);
+    }
+    ctx.restore();
+  }
+
   async function renderPrintImages(blob) {
     const lib = window.pdfjsLib;
     if (!lib) throw new Error("pdf.js failed to load");
+    await ensurePrintFonts();
     const bytes = new Uint8Array(await blob.arrayBuffer());
     const srcDoc = await lib.getDocument({ data: bytes }).promise;
     const targetW = Math.round((210 / 25.4) * PRINT_DPI);
@@ -1277,6 +1382,11 @@
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       await page.render({ canvasContext: ctx, viewport }).promise;
+      // Pages 1 and 3 are the two copies of contract page 1. Paint fuel/plate
+      // with system fonts so iOS WebKit does not depend on pdf.js font rendering.
+      if (i === 1 || i === 3) {
+        drawFuelPlateOnCanvas(ctx, base.width);
+      }
       images.push(canvas.toDataURL("image/jpeg", 0.92));
       canvas.width = 0;
       canvas.height = 0;
@@ -1328,6 +1438,66 @@
     if (ja) ja.classList.toggle("hidden", state.lang === "ja");
   }
 
+  function shortBuildId(cacheName) {
+    const m = String(cacheName || "").match(/self-checkin-v\d+-([0-9a-f]+)/i);
+    return m ? m[1] : String(cacheName || "");
+  }
+
+  function setBuildLabels(text) {
+    const label = text ? ("ver. " + text) : "";
+    ["#staff-build", "#sum-build"].forEach((sel) => {
+      const el = $(sel);
+      if (el) el.textContent = label;
+    });
+    state.buildId = text || "";
+  }
+
+  function readVersionFromWorker(worker) {
+    if (!worker) return Promise.resolve("");
+    return new Promise((resolve) => {
+      const t = setTimeout(() => resolve(""), 800);
+      try {
+        const ch = new MessageChannel();
+        ch.port1.onmessage = (ev) => {
+          clearTimeout(t);
+          const name = ev.data && ev.data.cacheName;
+          resolve(name || "");
+        };
+        worker.postMessage({ type: "version" }, [ch.port2]);
+      } catch (err) {
+        clearTimeout(t);
+        resolve("");
+      }
+    });
+  }
+
+  async function refreshBuildLabels() {
+    let name = "";
+    try {
+      if (navigator.serviceWorker) {
+        if (navigator.serviceWorker.controller) {
+          name = await readVersionFromWorker(navigator.serviceWorker.controller);
+        }
+        if (!name) {
+          const reg = await navigator.serviceWorker.getRegistration("./");
+          const worker = (reg && (reg.active || reg.waiting || reg.installing)) || null;
+          if (worker) name = await readVersionFromWorker(worker);
+        }
+      }
+    } catch (err) {}
+    if (!name) {
+      try {
+        const res = await fetch("sw.js", { cache: "same-origin" });
+        if (res.ok) {
+          const txt = await res.text();
+          const m = txt.match(/CACHE_NAME\s*=\s*"(self-checkin-v\d+-[0-9a-f]+)"/);
+          if (m) name = m[1];
+        }
+      } catch (err) {}
+    }
+    setBuildLabels(shortBuildId(name));
+  }
+
   function applyStaffLabels() {
     const title = document.querySelector(".staff-panel-title");
     if (title) title.textContent = STAFF_UI.panelTitle;
@@ -1354,6 +1524,7 @@
     $("#sum-lang").textContent = LANG_NAMES[state.lang] || state.lang;
     applyReturnDevice();
     applyStaffLabels();
+    refreshBuildLabels();
     setPrintButtonState();
     $("#sum-plan").textContent = planNameAndPrice(state.plan);
     $("#sum-date").textContent = formatDateLong(state.signedAt || tokyoNow());
@@ -1649,6 +1820,8 @@
 
   function openStaff() {
     syncStaffForm();
+    updateStaffCurrentFuel();
+    refreshBuildLabels();
     $("#btn-staff").classList.add("hidden");
     $("#staff-modal").classList.remove("hidden");
   }
@@ -1701,14 +1874,25 @@
         if (next !== state.fuel) invalidateGeneratedContract();
         state.fuel = next;
         $all(".choice[data-fuel]").forEach((x) => x.classList.toggle("selected", x === b));
+        updateStaffChips();
       });
     });
     const plateInput = $("#staff-plate");
     if (plateInput) {
-      plateInput.addEventListener("input", () => {
+      const applyPlate = () => {
         const next = normalizePlate(plateInput.value) || null;
         if (next !== state.plateNumber) invalidateGeneratedContract();
         state.plateNumber = next;
+        updateStaffChips();
+      };
+      plateInput.addEventListener("input", applyPlate);
+      plateInput.addEventListener("change", applyPlate);
+      plateInput.addEventListener("blur", applyPlate);
+    }
+    const staffModal = $("#staff-modal");
+    if (staffModal) {
+      staffModal.addEventListener("click", (e) => {
+        if (e.target === staffModal) closeStaff();
       });
     }
 
@@ -1949,6 +2133,10 @@
     bind();
     showScreen("language");
     registerServiceWorker();
+    refreshBuildLabels();
+    if (navigator.serviceWorker) {
+      navigator.serviceWorker.addEventListener("controllerchange", refreshBuildLabels);
+    }
   }
 
   // Test helpers for Playwright (draw a signature, read state)
@@ -1963,7 +2151,8 @@
       signatureLen: state.signatureDataUrl ? state.signatureDataUrl.length : 0,
       fuelRequired: FUEL_REQUIRED,
       clearVehicleOnReset: CLEAR_VEHICLE_ON_RESET,
-      showPlateToGuest: SHOW_PLATE_TO_GUEST
+      showPlateToGuest: SHOW_PLATE_TO_GUEST,
+      buildId: state.buildId || ""
     }),
     tickAllRules: () => {
       state.rulesChecked = state.rulesChecked.map(() => true);

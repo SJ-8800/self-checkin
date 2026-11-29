@@ -637,7 +637,7 @@
   }
 
     async function fillContract(opts) {
-    const { lang, plan, signatureDataUrl, dateText, rulesChecked, thirdPartyAck, fuel, plateNumber } = opts;
+    const { lang, plan, signatureDataUrl, dateText, rulesChecked, thirdPartyAck, fuel, plateNumber, skipFuelPlate } = opts;
     const code = (lang || "en").toUpperCase();
     const url = `contracts/rental_contract_${code}_A4.pdf`;
     const res = await fetch(url);
@@ -673,7 +673,9 @@
     });
     placeSignature(p1, png, layout.page1.sig);
     placeDate(p1, helv, dateText, layout.page1.date, rgb);
-    drawFuelAndPlate(p1, { plate: overlayCjk, fuel: overlayFuel }, { lang, fuel, plateNumber }, rgb);
+    if (!skipFuelPlate) {
+      drawFuelAndPlate(p1, { plate: overlayCjk, fuel: overlayFuel }, { lang, fuel, plateNumber }, rgb);
+    }
 
     // Page 2: shift the bottom bands to make room for the 8.5–9pt notice,
     // as a single raster + one hidden text layer (no duplicated text stream).
@@ -737,5 +739,27 @@
     return outPdf;
   }
 
+  async function stampFuelAndPlateOnPdf(blob, opts) {
+    const bytes = await blob.arrayBuffer();
+    const pdf = await PDFLib.PDFDocument.load(bytes);
+    if (global.fontkit) pdf.registerFontkit(global.fontkit);
+    const overlayCjk = await pdf.embedFont(await loadFontBytes(FONT_URL.overlayCjk));
+    const overlayFuel = (opts && opts.lang === "th")
+      ? await pdf.embedFont(await loadFontBytes(FONT_URL.overlayTh))
+      : overlayCjk;
+    const { rgb } = PDFLib;
+    const fonts = { plate: overlayCjk, fuel: overlayFuel };
+    const pages = pdf.getPages();
+    // Shop copy page 1 and customer copy page 1 (4-page print set).
+    [0, 2].forEach((i) => {
+      if (pages[i]) drawFuelAndPlate(pages[i], fonts, opts || {}, rgb);
+    });
+    const out = await pdf.save();
+    return new Blob([out], { type: "application/pdf" });
+  }
+
   global.fillContractPdf = fillContract;
+  global.stampFuelAndPlateOnPdf = stampFuelAndPlateOnPdf;
+  global.contractFuelLabel = contractFuelLabel;
+  global.FUEL_PLATE_LAYOUT = FUEL_PLATE_LAYOUT;
 })(window);

@@ -1,3 +1,15 @@
+
+@font-face {
+  font-family: "Overlay CJK";
+  src: url("assets/fonts/overlay-cjk.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Overlay Thai";
+  src: url("assets/fonts/overlay-th.ttf") format("truetype");
+  font-display: swap;
+}
+
 :root {
   --bg: #efebe3;
   --paper: #ffffff;
@@ -1686,3 +1698,32 @@ table.comp th .help-q:active {
   .help-body { font-size: 16.5px; }
   table.comp th .help-q { min-height: 44px; padding: 6px 10px; font-size: 13px; }
 }
+
+
+.app-build {
+  margin: 10px 0 0;
+  padding: 0;
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 400;
+  color: #8a94a0;
+  letter-spacing: 0;
+  text-align: left;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#staff-modal .app-build { margin-top: 12px; }
+.staff-current-fuel {
+  margin: 8px 0 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--navy);
+  line-height: 1.4;
+}
+.staff-current-fuel.is-unset {
+  color: var(--muted);
+  font-weight: 600;
+}
+.chip.fuel-chip.regular { border-color: #e07a7a; }
+.chip.fuel-chip.premium { border-color: #e0c14a; }
+.chip.fuel-chip.diesel { border-color: #6ab08a; }

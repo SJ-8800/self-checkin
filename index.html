@@ -159,6 +159,7 @@
           <button type="button" class="btn btn-green" id="btn-print" data-testid="btn-print" disabled>印刷する</button>
           <p class="staff-print-hint hidden" id="print-standalone-hint" data-testid="print-standalone-hint" lang="ja"></p>
           <button type="button" class="btn btn-secondary" id="btn-reset" data-testid="btn-reset">リセット</button>
+          <p class="app-build" id="sum-build" data-testid="app-build-summary"></p>
         </div>
       </div>
     </section>
@@ -181,11 +182,13 @@
         <button type="button" class="choice fuel-premium" data-fuel="premium" data-testid="fuel-premium">ハイオク（黄）<br>高级汽油（黄色）</button>
         <button type="button" class="choice fuel-diesel" data-fuel="diesel" data-testid="fuel-diesel">軽油（緑）<br>柴油（绿色）</button>
       </div>
+      <p class="staff-current-fuel" id="staff-current-fuel" data-testid="staff-current-fuel" lang="ja"></p>
       <h3>ナンバー / 车牌号 <span class="staff-optional">（任意 / 可不填）</span></h3>
       <input type="text" id="staff-plate" data-testid="staff-plate" class="staff-plate-input" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="32" placeholder="空欄可 / 可不填">
       <div class="modal-actions">
         <button type="button" class="btn btn-primary" id="btn-staff-close" data-testid="staff-save">保存</button>
       </div>
+      <p class="app-build" id="staff-build" data-testid="app-build-staff"></p>
     </div>
   </div>
 
