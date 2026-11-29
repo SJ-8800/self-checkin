@@ -2,7 +2,8 @@
    and Shop/Customer copy labels onto a 4-page A4 contract PDF.
    Contract wording is never changed; Page 2 bottom bands are repositioned via lossless
    vector page clipping so the added full-width notice fits at 8.5–9pt without overlap.
-   Fuel graphic is left unmarked (no box is drawn on any fuel type). */
+   Page 1 top-right plate and fuel values are overlaid into the official blank
+   boxes (round25); other field coordinates are unchanged. */
 (function (global) {
   const PAGE = { width: 594.95996, height: 841.91998 };
   const yPdf = (topY) => PAGE.height - topY;
@@ -205,7 +206,9 @@
     zh: "assets/fonts/notice-zh.ttf",
     ja: "assets/fonts/notice-ja.ttf",
     ko: "assets/fonts/notice-ko.ttf",
-    th: "assets/fonts/notice-th.ttf"
+    th: "assets/fonts/notice-th.ttf",
+    overlayCjk: "assets/fonts/overlay-cjk.ttf",
+    overlayTh: "assets/fonts/overlay-th.ttf"
   };
 
   const fontByteCache = {};
@@ -571,8 +574,70 @@
     }
   }
 
-  async function fillContract(opts) {
-    const { lang, plan, signatureDataUrl, dateText, rulesChecked, thirdPartyAck } = opts;
+  // Plate + fuel overlay on page 1 (round25 official boxes). Same geometry
+  // for all five languages. Leave a box blank when the value is empty.
+  const OVERLAY_FUEL_AND_PLATE = true;
+
+  // Official contract wording (not the web-only guest labels).
+  const FUEL_CONTRACT_LABELS = {
+    zh: { regular: "普通汽油（红色）", premium: "高级汽油（黄色）", diesel: "柴油（绿色）" },
+    en: { regular: "Regular Gasoline (Red)", premium: "High-octane Gasoline (Yellow)", diesel: "Diesel (Green)" },
+    ja: { regular: "レギュラー（赤）", premium: "ハイオク（黄）", diesel: "軽油（緑）" },
+    ko: { regular: "휘발유(빨강)", premium: "고급휘발유(노랑)", diesel: "경유(초록)" },
+    th: { regular: "เบนซิน (แดง)", premium: "พรีเมียม (เหลือง)", diesel: "ดีเซล (เขียว)" }
+  };
+  const FUEL_PLATE_LAYOUT = {
+    plate: { x: 435.5, baselineTop: 39.75, maxWidth: 134.5, size: 10 },
+    fuel:  { x: 435.5, baselineTop: 76.50, maxWidth: 134.5, size: 10, minSize: 7 }
+  };
+  const FUEL_PLATE_BOXES = {
+    plate: { x1: 432.50, yTop: 22.75, x2: 572.00, yBottom: 45.75 },
+    fuel:  { x1: 432.50, yTop: 59.50, x2: 572.00, yBottom: 82.50 }
+  };
+  const OVERLAY_INK = { r: 0x3a / 255, g: 0x3a / 255, b: 0x3a / 255 };
+
+  function contractFuelLabel(lang, fuel) {
+    const table = FUEL_CONTRACT_LABELS[lang] || FUEL_CONTRACT_LABELS.en;
+    return (fuel && table[fuel]) || "";
+  }
+
+  function fitOverlaySize(font, text, size, maxWidth, minSize) {
+    const width = font.widthOfTextAtSize(text, size);
+    if (width <= maxWidth) return size;
+    return Math.max(minSize, size * (maxWidth / width));
+  }
+
+  function drawFuelAndPlate(page, fonts, opts, rgb) {
+    if (!OVERLAY_FUEL_AND_PLATE) return;
+    const layout = FUEL_PLATE_LAYOUT;
+    const color = rgb(OVERLAY_INK.r, OVERLAY_INK.g, OVERLAY_INK.b);
+    const plate = String(opts.plateNumber || "").trim();
+    if (plate && layout.plate) {
+      // Japanese plates (and any other script) use the CJK overlay font on every language, including TH.
+      page.drawText(plate, {
+        x: layout.plate.x,
+        y: yPdf(layout.plate.baselineTop),
+        size: layout.plate.size,
+        font: fonts.plate,
+        color
+      });
+    }
+    const fuelText = contractFuelLabel(opts.lang, opts.fuel);
+    if (fuelText && layout.fuel) {
+      const font = fonts.fuel;
+      const size = fitOverlaySize(font, fuelText, layout.fuel.size, layout.fuel.maxWidth, layout.fuel.minSize);
+      page.drawText(fuelText, {
+        x: layout.fuel.x,
+        y: yPdf(layout.fuel.baselineTop),
+        size,
+        font,
+        color
+      });
+    }
+  }
+
+    async function fillContract(opts) {
+    const { lang, plan, signatureDataUrl, dateText, rulesChecked, thirdPartyAck, fuel, plateNumber } = opts;
     const code = (lang || "en").toUpperCase();
     const url = `contracts/rental_contract_${code}_A4.pdf`;
     const res = await fetch(url);
@@ -590,13 +655,17 @@
     else if (lang && lang !== "ja" && FONT_URL[lang]) {
       langFont = await pdf.embedFont(await loadFontBytes(FONT_URL[lang]));
     }
+    const overlayCjk = await pdf.embedFont(await loadFontBytes(FONT_URL.overlayCjk));
+    const overlayFuel = (lang === "th")
+      ? await pdf.embedFont(await loadFontBytes(FONT_URL.overlayTh))
+      : overlayCjk;
 
     const png = await pdf.embedPng(dataUrlToBytes(signatureDataUrl));
     const { rgb } = PDFLib;
     const layout = LAYOUT[lang] || LAYOUT.en;
     const origPages = pdf.getPages();
 
-    // Page 1: rules ticks, signature, date (fuel graphic left unmarked)
+    // Page 1: rules ticks, signature, date, plate and fuel in the official boxes
     const p1 = origPages[0];
     const ticked = rulesChecked || [true, true, true, true, true, true, true, true, true, true, true];
     (layout.page1.rules || []).forEach((box, i) => {
@@ -604,6 +673,7 @@
     });
     placeSignature(p1, png, layout.page1.sig);
     placeDate(p1, helv, dateText, layout.page1.date, rgb);
+    drawFuelAndPlate(p1, { plate: overlayCjk, fuel: overlayFuel }, { lang, fuel, plateNumber }, rgb);
 
     // Page 2: shift the bottom bands to make room for the 8.5–9pt notice,
     // as a single raster + one hidden text layer (no duplicated text stream).

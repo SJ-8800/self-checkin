@@ -168,13 +168,21 @@
   <div class="modal hidden" id="staff-modal" data-testid="staff-modal">
     <div class="modal-card" lang="ja">
       <h2>スタッフ設定</h2>
-      <p class="note" data-testid="staff-note">車両クラスはお客様ごとに設定します。リセット（手動／一定時間操作なし）すると消えます。次のお客様の前に選び直してください。</p>
-      <p class="note staff-note-zh" lang="zh-Hans">车型按每位客人设置，重置后会清空。请在下一位客人办理前重新选择。油种不在这里预设，客人画面会列出全部三种。</p>
-      <h3>車両クラス</h3>
+      <p class="note" data-testid="staff-note">車両クラス・油種・ナンバーはこのお客様用です。リセット（手動／一定時間操作なし）すると消えます。油種は任意です。未選択のときはお客様画面に「スタッフにお尋ねください」と出ます。ナンバーを入力するとお客様画面にも表示されます。空欄のままでも契約書を作成できます。</p>
+      <p class="note staff-note-zh" lang="zh-Hans" data-testid="staff-note-zh">车辆级别、油种、车牌号按每位客人设置，重置后会清空。油种可以不选；没选时客人画面会提示请问店员。填了车牌号会显示在客人画面；不填也能生成合同。</p>
+      <h3>車両クラス / 车辆级别</h3>
       <div class="choice-row">
         <button type="button" class="choice" data-class="compact" data-testid="class-compact">Compact<br>小型車</button>
         <button type="button" class="choice" data-class="other" data-testid="class-other">Other classes<br>その他車種</button>
       </div>
+      <h3>油種 / 油种</h3>
+      <div class="choice-row" id="staff-fuel-row">
+        <button type="button" class="choice fuel-regular" data-fuel="regular" data-testid="fuel-regular">レギュラー（赤）<br>普通汽油（红色）</button>
+        <button type="button" class="choice fuel-premium" data-fuel="premium" data-testid="fuel-premium">ハイオク（黄）<br>高级汽油（黄色）</button>
+        <button type="button" class="choice fuel-diesel" data-fuel="diesel" data-testid="fuel-diesel">軽油（緑）<br>柴油（绿色）</button>
+      </div>
+      <h3>ナンバー / 车牌号 <span class="staff-optional">（任意 / 可不填）</span></h3>
+      <input type="text" id="staff-plate" data-testid="staff-plate" class="staff-plate-input" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="32" placeholder="空欄可 / 可不填">
       <div class="modal-actions">
         <button type="button" class="btn btn-primary" id="btn-staff-close" data-testid="staff-save">保存</button>
       </div>

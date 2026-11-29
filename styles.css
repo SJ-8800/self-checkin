@@ -1053,6 +1053,35 @@ table.comp th.plan-choice:active {
 .choice.fuel-regular.selected { border-color: #c0392b; background: #fdecea; }
 .choice.fuel-premium.selected { border-color: #d4a017; background: #fff8e1; }
 .choice.fuel-diesel.selected { border-color: var(--green); background: var(--green-soft); }
+.choice[data-fuel] {
+  white-space: normal;
+  line-height: 1.3;
+  font-size: 15px;
+  padding: 12px 6px;
+}
+.staff-optional {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--muted);
+}
+.staff-plate-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 4px;
+  padding: 12px 14px;
+  font-size: 18px;
+  font-weight: 650;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--navy);
+  letter-spacing: 0.04em;
+}
+.staff-plate-input:focus {
+  outline: none;
+  border-color: var(--navy);
+}
 .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
 
 #print-root {
@@ -1457,6 +1486,122 @@ td.item .help-q, .box p .help-q {
 .fuel-type.premium .swatch { background: #e1b12c; }
 .fuel-type.diesel { border-color: #1e7a46; background: #e8f6ee; }
 .fuel-type.diesel .swatch { background: #1e7a46; }
+
+.fuel-selected {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 12px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 3px solid;
+  min-height: 96px;
+}
+.fuel-selected .fuel-gun {
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  flex: none;
+  box-shadow: inset 0 -8px 0 rgba(0,0,0,0.12), 0 1px 0 rgba(255,255,255,0.4);
+  position: relative;
+}
+.fuel-selected .fuel-gun::after {
+  /* simple nozzle cue */
+  content: "";
+  position: absolute;
+  top: 14px;
+  right: -10px;
+  width: 16px;
+  height: 10px;
+  border-radius: 0 4px 4px 0;
+  background: inherit;
+}
+.fuel-selected-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+.fuel-selected .fuel-main,
+.fuel-selected .fuel-local {
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  color: var(--navy);
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.fuel-selected .fuel-ja-sub,
+.fuel-selected .fuel-ja {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #3a3a3a;
+  overflow-wrap: anywhere;
+}
+/* When Japanese is the only (main) line, keep it large. */
+.fuel-selected .fuel-main.fuel-local { font-size: 32px; font-weight: 800; color: var(--navy); }
+.fuel-selected .fuel-ja-sub.fuel-ja { font-size: 18px; font-weight: 700; color: #3a3a3a; }
+.fuel-selected.regular { border-color: #c0392b; background: #fdecea; }
+.fuel-selected.regular .fuel-gun { background: #c0392b; }
+.fuel-selected.premium { border-color: #c9a227; background: #fff8e1; }
+.fuel-selected.premium .fuel-gun { background: #e1b12c; }
+.fuel-selected.diesel { border-color: #1e7a46; background: #e8f6ee; }
+.fuel-selected.diesel .fuel-gun { background: #1e7a46; }
+.fuel-guide-unset {
+  margin: 10px 0 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: #8a3b2b;
+}
+.fuel-plate-guest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  margin: 12px 0 8px;
+  min-width: 0;
+}
+.fuel-plate-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+  flex: none;
+}
+.fuel-plate-value {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--navy);
+  overflow-wrap: anywhere;
+  word-break: normal;
+  min-width: 0;
+  flex: 1 1 8em;
+}
+.fuel-guide-unset {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 430px) {
+  .fuel-selected { gap: 12px; padding: 12px 14px; min-height: 80px; }
+  .fuel-selected .fuel-gun { width: 56px; height: 56px; border-radius: 14px; }
+  .fuel-selected .fuel-main,
+  .fuel-selected .fuel-local,
+  .fuel-selected .fuel-main.fuel-local { font-size: 24px; }
+  .fuel-selected .fuel-ja-sub,
+  .fuel-selected .fuel-ja,
+  .fuel-selected .fuel-ja-sub.fuel-ja { font-size: 15px; }
+  #staff-fuel-row { flex-direction: column; }
+  #staff-fuel-row .choice[data-fuel] {
+    flex: none;
+    width: 100%;
+    font-size: 15px;
+    padding: 10px 8px;
+  }
+  .fuel-plate-value { font-size: 18px; }
+}
+
 
 .print-hint {
   background: #eef4fb;

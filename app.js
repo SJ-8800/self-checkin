@@ -14,12 +14,40 @@
   //   "confirm" — reserved: keep for now, later prompt to confirm or re-sign
   const SIGNATURE_ON_CONTRACT_CHANGE = "keep";
 
+  // User answers 11-29: fuel is optional; reset clears fuel+plate; plate shows to guest.
+  // If unset, the guest guide says “ask a staff member”, and the contract fuel box
+  // stays blank (overlay still off until 总BOT sends official coords/translations).
+  const FUEL_REQUIRED = false;
+  // Reset / idle timeout clear fuel and plate (same as vehicle class).
+  const CLEAR_VEHICLE_ON_RESET = true;
+  // Guest rules page shows the plate above the fuel card when it is filled.
+  const SHOW_PLATE_TO_GUEST = true;
+
+  // Web-only fuel names (not contract wording). Chinese premium is currently
+  // 「高级汽油」; change only this map if the user later prefers 「高辛烷值汽油」.
+  const FUEL_WEB_LABELS = {
+    zh: { regular: "普通汽油", premium: "高级汽油", diesel: "柴油" },
+    en: { regular: "Regular", premium: "Premium", diesel: "Diesel" },
+    ja: { regular: "レギュラー", premium: "ハイオク", diesel: "軽油" },
+    ko: { regular: "보통 휘발유", premium: "고급 휘발유", diesel: "경유" },
+    th: { regular: "เบนซิน", premium: "พรีเมียม", diesel: "ดีเซล" }
+  };
+  const FUEL_JA_NAMES = { regular: "レギュラー", premium: "ハイオク", diesel: "軽油" };
+  const FUEL_COLOR_WORDS = {
+    zh: { regular: "红色", premium: "黄色", diesel: "绿色" },
+    en: { regular: "Red", premium: "Yellow", diesel: "Green" },
+    ja: { regular: "赤", premium: "黄", diesel: "緑" },
+    ko: { regular: "빨간색", premium: "노란색", diesel: "초록색" },
+    th: { regular: "สีแดง", premium: "สีเหลือง", diesel: "สีเขียว" }
+  };
+  const FUEL_IDS = ["regular", "premium", "diesel"];
+
   const UI = {
     en: {
       brandTitle: "Car Rental Self Check-in",
       brandSub: "Please choose your language",
       staff: "Staff settings",
-      staffNote: "Set the vehicle class for this guest. It is cleared on reset (manual or idle auto-reset) and is not kept for the next guest.",
+      staffNote: "Vehicle class, fuel type and plate number are for this guest only. They are cleared on reset (manual or idle auto-reset). Fuel type is optional; if it is not set, the guest screen asks them to check with staff. A plate number, if entered, is shown on the guest screen; it may be left blank and a contract can still be generated.",
       fuelType: "Fuel type",
       vehicleClass: "Vehicle class",
       regular: "Regular",
@@ -70,17 +98,18 @@
       resetQ: "Clear this guest’s information and start over? Vehicle class will also be cleared.",
       cancel: "Cancel",
       preparing: "Preparing the contract…",
-      fuelUnset: "Fuel type is not set — please ask a staff member.",
+      fuelUnset: "Please ask a staff member for the fuel type.",
       classUnset: "Vehicle class is not set",
       language: "Language",
       fuel: "Fuel type",
+      plateGuest: "License plate",
       class: "Vehicle class"
     },
     ja: {
       brandTitle: "レンタカー セルフチェックイン",
       brandSub: "言語を選んでください",
       staff: "スタッフ設定",
-      staffNote: "車両クラスはこのお客様用です。リセット（手動／一定時間操作なし）すると消えます。次のお客様の前に、スタッフが選び直してください。",
+      staffNote: "車両クラス・油種・ナンバーはこのお客様用です。リセット（手動／一定時間操作なし）すると消えます。油種は任意です。未選択のときはお客様画面に「スタッフにお尋ねください」と出ます。ナンバーを入力するとお客様画面にも表示されます。空欄のままでも契約書を作成できます。",
       fuelType: "油種",
       vehicleClass: "車両クラス",
       regular: "レギュラー",
@@ -128,20 +157,21 @@
       download: "PDFを保存（スタッフ用）",
       print: "契約書を印刷（2部）",
       reset: "次のお客様用にリセット",
-      resetQ: "このお客様の内容を消去して最初に戻りますか？車両クラスもクリアされます。",
+      resetQ: "このお客様の内容を消去して最初に戻りますか？車両クラス・油種・ナンバーもクリアされます。",
       cancel: "キャンセル",
       preparing: "契約書を作成しています…",
-      fuelUnset: "油種が未設定です。スタッフにお知らせください。",
+      fuelUnset: "油種はスタッフにお尋ねください",
       classUnset: "車両クラスは未設定",
       language: "言語",
       fuel: "油種",
+      plateGuest: "ナンバー",
       class: "車両クラス"
     },
     zh: {
       brandTitle: "租车自助办理",
       brandSub: "请选择语言",
       staff: "スタッフ設定",
-      staffNote: "车辆级别按每位客人设置。重置（手动或超时自动重置）后会清空，请在下一位客人办理前重新选择。",
+      staffNote: "车辆级别、油种、车牌号按每位客人设置，重置后会清空。油种可以不选；没选时客人画面会提示请问店员。填了车牌号会显示在客人画面；不填也能生成合同。",
       fuelType: "油种",
       vehicleClass: "车辆级别",
       regular: "普通汽油",
@@ -192,17 +222,18 @@
       resetQ: "清除这位客人的信息并重新开始？车辆级别也会被清空。",
       cancel: "取消",
       preparing: "正在生成合同…",
-      fuelUnset: "尚未设置油种，请告知店员。",
+      fuelUnset: "油种请问店员",
       classUnset: "车辆级别未设置",
       language: "语言",
       fuel: "油种",
+      plateGuest: "车牌号",
       class: "车辆级别"
     },
     ko: {
       brandTitle: "렌터카 셀프 체크인",
       brandSub: "언어를 선택해 주십시오",
       staff: "スタッフ設定",
-      staffNote: "차량 등급은 이번 고객용입니다. 재설정(수동 또는 일정 시간 미조작)하면 지워집니다. 다음 고객 전에 직원이 다시 선택해 주십시오.",
+      staffNote: "차량 등급, 유종, 번호판은 이번 고객용입니다. 재설정(수동 또는 일정 시간 미조작)하면 지워집니다. 유종은 선택 사항입니다. 선택하지 않으면 고객 화면에 직원에게 문의하라는 안내가 나옵니다. 번호판을 입력하면 고객 화면에도 표시됩니다. 비워 두어도 계약서를 만들 수 있습니다.",
       fuelType: "유종",
       vehicleClass: "차량 등급",
       regular: "보통 휘발유",
@@ -253,17 +284,18 @@
       resetQ: "이 고객의 정보를 지우고 처음부터 다시 시작할까요? 차량 등급도 초기화됩니다.",
       cancel: "취소",
       preparing: "계약서를 작성하는 중입니다…",
-      fuelUnset: "유종이 설정되지 않았습니다. 직원에게 알려 주십시오.",
+      fuelUnset: "유종은 직원에게 문의해 주십시오",
       classUnset: "차량 등급 미설정",
       language: "언어",
       fuel: "유종",
+      plateGuest: "차량 번호",
       class: "차량 등급"
     },
     th: {
       brandTitle: "เช็คอินเช่ารถด้วยตนเอง",
       brandSub: "กรุณาเลือกภาษา",
       staff: "スタッフ設定",
-      staffNote: "ประเภทรถตั้งค่าสำหรับลูกค้าคนนี้ เมื่อรีเซ็ต (กดเองหรือไม่มีการใช้งานสักพัก) จะถูกล้าง กรุณาเลือกใหม่ก่อนลูกค้าคนถัดไป",
+      staffNote: "ประเภทรถ ชนิดน้ำมัน และทะเบียนรถตั้งค่าสำหรับลูกค้าคนนี้ เมื่อรีเซ็ตจะถูกล้าง ชนิดน้ำมันไม่บังคับ ถ้ายังไม่เลือก หน้าลูกค้าจะบอกให้ถามพนักงาน หากกรอกทะเบียนรถ จะแสดงบนหน้าลูกค้า เว้นว่างก็ออกสัญญาได้",
       fuelType: "ชนิดน้ำมัน",
       vehicleClass: "ประเภทรถ",
       regular: "เบนซิน",
@@ -314,10 +346,11 @@
       resetQ: "ล้างข้อมูลของลูกค้าคนนี้แล้วเริ่มใหม่หรือไม่ ประเภทรถจะถูกล้างด้วย",
       cancel: "ยกเลิก",
       preparing: "กำลังจัดทำสัญญา…",
-      fuelUnset: "ยังไม่ได้กำหนดชนิดน้ำมัน กรุณาแจ้งพนักงาน",
+      fuelUnset: "ชนิดน้ำมันกรุณาถามพนักงาน",
       classUnset: "ยังไม่ได้กำหนดประเภทรถ",
       language: "ภาษา",
       fuel: "ชนิดน้ำมัน",
+      plateGuest: "ทะเบียนรถ",
       class: "ประเภทรถ"
     }
   };
@@ -326,6 +359,7 @@
     lang: "en",
     langSelected: false,
     fuel: null,
+    plateNumber: null,
     vehicleClass: null,
     plan: null,
     thirdPartyAck: false,
@@ -473,12 +507,32 @@
     renderCompensation();
   }
 
+  function isValidFuel(fuel) {
+    return FUEL_IDS.indexOf(fuel) !== -1;
+  }
+
+  function normalizePlate(value) {
+    return String(value || "").trim();
+  }
+
   function fuelLabel(fuel, lang) {
-    const L = UI[lang || state.lang];
-    if (fuel === "regular") return L.regular;
-    if (fuel === "premium") return L.premium;
-    if (fuel === "diesel") return L.diesel;
+    const table = FUEL_WEB_LABELS[lang || state.lang] || FUEL_WEB_LABELS.en;
+    if (isValidFuel(fuel)) return table[fuel];
+    const L = UI[lang || state.lang] || UI.en;
     return L.notSet;
+  }
+
+  function fuelLabelWithColor(fuel, lang) {
+    if (!isValidFuel(fuel)) return fuelLabel(fuel, lang);
+    const L = lang || state.lang;
+    const name = fuelLabel(fuel, L);
+    const color = (FUEL_COLOR_WORDS[L] || FUEL_COLOR_WORDS.en)[fuel];
+    if (L === "ko") return `${name}(${color})`;
+    if (L === "en" || L === "th") return `${name} (${color})`;
+    return `${name}（${color}）`;
+  }
+  function fuelLocalWithColor(fuel, lang) {
+    return fuelLabelWithColor(fuel, lang);
   }
   function classLabel(v, lang) {
     const L = UI[lang || state.lang];
@@ -500,7 +554,9 @@
       box.innerHTML = "";
     }
     const btn = $("#btn-staff");
-    if (btn) btn.classList.toggle("needs-class", !state.vehicleClass);
+    if (btn) {
+      btn.classList.toggle("needs-class", !state.vehicleClass);
+    }
   }
 
   /* ---------- Rules ---------- */
@@ -591,18 +647,45 @@
   const RULE_NOTE_KEYS = { 3: "ruleNote4" };
   const ROW_HELP = ["property_vehicle", "property_vehicle", "noc", "roadside", "deductible"];
 
+  function guestPlateHtml() {
+    if (!SHOW_PLATE_TO_GUEST) return "";
+    const plate = normalizePlate(state.plateNumber);
+    if (!plate) return "";
+    return `<p class="fuel-plate-guest" data-testid="guest-plate">
+        <span class="fuel-plate-label">${escapeHtml(t("plateGuest"))}</span>
+        <span class="fuel-plate-value">${escapeHtml(plate)}</span>
+      </p>`;
+  }
+
   function renderFuelGuide() {
     const host = $("#fuel-guide");
     if (!host) return;
+    const fuel = isValidFuel(state.fuel) ? state.fuel : null;
+    const plateHtml = guestPlateHtml();
+    let fuelBody;
+    if (fuel) {
+      const local = fuelLabelWithColor(fuel, state.lang);
+      const ja = fuelLabelWithColor(fuel, "ja");
+      const sub = state.lang === "ja"
+        ? ""
+        : `<span class="fuel-ja-sub fuel-ja" lang="ja">${escapeHtml(ja)}</span>`;
+      fuelBody = `
+      <div class="fuel-selected ${fuel}" data-testid="fuel-selected" data-fuel="${fuel}">
+        <span class="fuel-gun" aria-hidden="true"></span>
+        <span class="fuel-selected-text">
+          <span class="fuel-main fuel-local">${escapeHtml(local)}</span>
+          ${sub}
+        </span>
+      </div>`;
+    } else {
+      fuelBody = `<p class="fuel-guide-unset" data-testid="fuel-unset">${escapeHtml(t("fuelUnset"))}</p>`;
+    }
     host.innerHTML = `
       <span class="explain-tag">${escapeHtml(hu("explainTag"))}</span>
       <h3>${escapeHtml(hu("fuelGuideTitle"))}${helpBtn("fuel_type")}${helpBtn("full_tank")}</h3>
       <p>${escapeHtml(hu("fuelGuideIntro"))}</p>
-      <div class="fuel-types">
-        <div class="fuel-type regular"><span class="swatch" aria-hidden="true"></span>${escapeHtml(hu("fuelRegular"))}</div>
-        <div class="fuel-type premium"><span class="swatch" aria-hidden="true"></span>${escapeHtml(hu("fuelPremium"))}</div>
-        <div class="fuel-type diesel"><span class="swatch" aria-hidden="true"></span>${escapeHtml(hu("fuelDiesel"))}</div>
-      </div>`;
+      ${plateHtml}
+      ${fuelBody}`;
   }
 
   function renderFaq() {
@@ -1127,7 +1210,9 @@
       signatureDataUrl: dataUrl,
       dateText: formatDate(state.signedAt || tokyoNow()),
       rulesChecked: state.rulesChecked.slice(),
-      thirdPartyAck: !!state.thirdPartyAck
+      thirdPartyAck: !!state.thirdPartyAck,
+      fuel: isValidFuel(state.fuel) ? state.fuel : null,
+      plateNumber: normalizePlate(state.plateNumber)
     });
     state.pdfBlob = blob;
     state.pdfUrl = URL.createObjectURL(blob);
@@ -1498,7 +1583,10 @@
     if (state.pdfUrl) URL.revokeObjectURL(state.pdfUrl);
     clearPrintRoot();
     state.plan = null;
-    state.fuel = null;
+    if (CLEAR_VEHICLE_ON_RESET) {
+      state.fuel = null;
+      state.plateNumber = null;
+    }
     state.thirdPartyAck = false;
     state.rulesChecked = [false, false, false, false, false, false, false, false, false, false, false];
     state.compScrolled = false;
@@ -1531,16 +1619,31 @@
   }
 
   /* ---------- Staff modal ---------- */
-  function openStaff() {
+  function syncStaffForm() {
     $all(".choice[data-class]").forEach((b) => b.classList.toggle("selected", b.dataset.class === (state.vehicleClass || "")));
+    $all(".choice[data-fuel]").forEach((b) => b.classList.toggle("selected", b.dataset.fuel === (state.fuel || "")));
+    const plate = $("#staff-plate");
+    if (plate) plate.value = state.plateNumber || "";
+  }
+
+  function readStaffPlate() {
+    const plate = $("#staff-plate");
+    if (plate) state.plateNumber = normalizePlate(plate.value) || null;
+  }
+
+  function openStaff() {
+    syncStaffForm();
     $("#btn-staff").classList.add("hidden");
     $("#staff-modal").classList.remove("hidden");
   }
   function closeStaff() {
+    readStaffPlate();
     $("#btn-staff").classList.remove("hidden");
     $("#staff-modal").classList.add("hidden");
     updateStaffChips();
     if (state.screen === "compensation") renderCompensation();
+    if (state.screen === "rules") renderRules();
+    else renderFuelGuide();
   }
 
   /* ---------- Confirm reset ---------- */
@@ -1573,6 +1676,18 @@
         $all(".choice[data-class]").forEach((x) => x.classList.toggle("selected", x === b));
       });
     });
+    $all(".choice[data-fuel]").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.fuel = b.dataset.fuel || null;
+        $all(".choice[data-fuel]").forEach((x) => x.classList.toggle("selected", x === b));
+      });
+    });
+    const plateInput = $("#staff-plate");
+    if (plateInput) {
+      plateInput.addEventListener("input", () => {
+        state.plateNumber = normalizePlate(plateInput.value) || null;
+      });
+    }
 
     $("#rules-list").addEventListener("click", (e) => {
       if (e.target.closest(".help-q")) return;
@@ -1822,7 +1937,10 @@
       pdfBlob: undefined,
       standalone: isStandaloneDisplay(),
       signatureOnContractChange: SIGNATURE_ON_CONTRACT_CHANGE,
-      signatureLen: state.signatureDataUrl ? state.signatureDataUrl.length : 0
+      signatureLen: state.signatureDataUrl ? state.signatureDataUrl.length : 0,
+      fuelRequired: FUEL_REQUIRED,
+      clearVehicleOnReset: CLEAR_VEHICLE_ON_RESET,
+      showPlateToGuest: SHOW_PLATE_TO_GUEST
     }),
     tickAllRules: () => {
       state.rulesChecked = state.rulesChecked.map(() => true);
@@ -1858,14 +1976,17 @@
       for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
       return btoa(s);
     },
-    setStaff: (fuel, vehicleClass) => {
-      // Fuel is no longer a staff preset; the first argument is ignored.
-      // Vehicle class is in-memory only and is not written to localStorage.
-      state.fuel = null;
-      if (typeof vehicleClass !== "undefined") state.vehicleClass = vehicleClass;
+    setStaff: (fuel, vehicleClass, plateNumber) => {
+      // In-memory only: fuel, class and plate are never written to localStorage.
+      if (typeof fuel !== "undefined") state.fuel = isValidFuel(fuel) ? fuel : null;
+      if (typeof vehicleClass !== "undefined") state.vehicleClass = vehicleClass || null;
+      if (typeof plateNumber !== "undefined") state.plateNumber = normalizePlate(plateNumber) || null;
       clearPersistedStaff();
       updateStaffChips();
+      syncStaffForm();
       if (state.screen === "compensation") renderCompensation();
+      if (state.screen === "rules") renderRules();
+      else renderFuelGuide();
     },
     openHelp,
     closeHelp,
