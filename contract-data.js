@@ -34,8 +34,8 @@ window.CONTRACT = {
     tableRows: [
       { item: "Property damage deductible", basic: "100,000", cdw: "0", noc: "0" },
       { item: "Vehicle damage deductible", basic: "150,000", cdw: "0", noc: "0" },
-      { item: "NOC (Non-Operation Charge)*", basic: "100,000\n~150,000", cdw: "100,000\n~150,000", noc: "0" },
-      { item: "Roadside assistance fee", basic: "20000~", cdw: "0*", noc: "0" },
+      { item: "NOC (Non-Operation Charge)", basic: "100,000\n~150,000", cdw: "100,000\n~150,000", noc: "0" },
+      { item: "Roadside assistance fee", basic: "20000~", cdw: "0*", noc: "0*" },
       {
         item: "Maximum accident liability",
         basic: "400,000+\nHighest risk",
@@ -46,8 +46,10 @@ window.CONTRACT = {
     ],
     footnotes: [
       "*If an accident occurs while the driver or passengers are riding in the rental vehicle and they are injured (including death or disability), the specific scope and limits of compensation (e.g., personal injury insurance up to ¥30,000,000, including medical expenses) are subject to the insurance policy and the insurance company's assessment.",
-      "*NOC (Non-Operation Charge): compensation for lost business while the vehicle cannot be rented out during repairs.",
-      "*Roadside assistance coverage applies only when an accident occurs."
+      "*Roadside assistance applies only if a traffic accident leaves the vehicle undrivable (¥150,000 cap per incident; renter pays any excess).",
+      "*Not covered even with CDW or CDW+NOC; the renter pays actual rescue costs (except vehicle defects or our shop's responsibility):",
+      "① Rescue: skid, stuck in snow/mud/sand, wheel spin, or slide into a shoulder/snowbank/ditch (accident or not, damaged or not);",
+      "② A dead battery, a lost key or a key locked in the vehicle, or running out of fuel."
     ],
     importantTitle: "Important Notice",
     importantItems: [
@@ -194,8 +196,8 @@ window.CONTRACT = {
     tableRows: [
       { item: "対物補償\n自己負担額", basic: "100,000", cdw: "0", noc: "0" },
       { item: "車両補償\n自己負担額", basic: "150,000", cdw: "0", noc: "0" },
-      { item: "NOC\n（休業補償）*", basic: "100,000\n~150,000", cdw: "100,000\n~150,000", noc: "0" },
-      { item: "ロードサービス\n費用", basic: "20000～", cdw: "0*", noc: "0" },
+      { item: "NOC\n（休業補償）", basic: "100,000\n~150,000", cdw: "100,000\n~150,000", noc: "0" },
+      { item: "ロードサービス\n費用", basic: "20000～", cdw: "0*", noc: "0*" },
       {
         item: "事故時の\n最大負担総額",
         basic: "400,000+\nリスク極めて高い",
@@ -206,8 +208,10 @@ window.CONTRACT = {
     ],
     footnotes: [
       "*レンタカー乗車中の事故により運転者・同乗者が負傷（死亡および後遺障害を含む）した場合、具体的な補償範囲および上限（例：人身傷害保険の上限3,000万円等、治療費を含む）は、加入保険の保険証券および保険会社の査定に準じます。",
-      "*NOC（ノン・オペレーション・チャージ／休業補償）：車両の修理期間中に貸出できないことによる営業損失の補償費用です。",
-      "*ロードサービスの補償は、事故発生時に限り適用されます。"
+      "*ロードサービスの補償は、交通事故で車両が走行不能となった場合に限り、1回上限150,000円、超過分は借受人が負担します。",
+      "*次の場合はCDW・CDW+NOC加入時もロードサービス対象外で、救援実費は借受人が負担します（車両の欠陥・当店の責を除く）：",
+      "① スリップ、積雪・ぬかるみ・砂地への埋没、空転、路肩・雪だまり・側溝への滑落の脱出救援（事故や損傷の有無を問いません）。",
+      "② バッテリー上がり、キーの紛失または車内への閉じ込め、燃料切れ。"
     ],
     importantTitle: "重要なご注意",
     importantItems: [
@@ -350,14 +354,16 @@ window.CONTRACT = {
     tableRows: [
       { item: "对物赔偿自付额", basic: "100,000", cdw: "0", noc: "0" },
       { item: "车辆损坏自付额", basic: "150,000", cdw: "0", noc: "0" },
-      { item: "NOC营业损失费*", basic: "100,000\n~150,000", cdw: "100,000\n~150,000", noc: "0" },
-      { item: "道路救援费用", basic: "20000〜", cdw: "0*", noc: "0" },
+      { item: "NOC营业损失费", basic: "100,000\n~150,000", cdw: "100,000\n~150,000", noc: "0" },
+      { item: "道路救援费用", basic: "20000〜", cdw: "0*", noc: "0*" },
       { item: "事故最大\n负担总额", basic: "400,000+\n风险极高", cdw: "150,000+\n仍有风险", noc: "0\n*全损及特定部位损伤除外", emphasize: true }
     ],
     footnotes: [
       "*若因搭乘租赁车辆期间导致事故，驾驶员,乘客受伤（包含死亡以及伤残），具体赔付范围及上限（如人身伤害保险上限3,000万日元等，含医药费等）依投保保单及保险公司核定为准。",
-      "*NOC营业损失费：车辆维修期间无法租赁的营业补偿费用",
-      "*道路救援补偿仅限事故发生时生效"
+      "*道路救援补偿仅限交通事故导致车辆无法行驶的情况，每次上限 150,000 日元，超出部分由承租人承担。",
+      "*以下情况不在道路救援补偿范围内，加入 CDW 或 CDW+NOC 也一样，救援费用由承租人按实际金额承担（车辆自身缺陷或本店责任造成的除外）：",
+      "① 打滑、陷入积雪、泥地或沙地、车轮空转、滑入路肩、雪堆或沟渠时的脱困救援，无论是否构成事故或车辆是否受损；",
+      "② 电瓶没电、钥匙丢失或锁在车内、燃油耗尽。"
     ],
     importantTitle: "重要注意事项",
     importantItems: [
@@ -453,14 +459,16 @@ window.CONTRACT = {
     tableRows: [
       { item: "대물 배상\n자기부담금", basic: "100,000", cdw: "0", noc: "0" },
       { item: "차량 손상\n자기부담금", basic: "150,000", cdw: "0", noc: "0" },
-      { item: "NOC\n영업손실비*", basic: "100,000\n~150,000", cdw: "100,000\n~150,000", noc: "0" },
-      { item: "긴급출동\n(로드서비스) 비용", basic: "20000~", cdw: "0*", noc: "0" },
+      { item: "NOC\n영업손실비", basic: "100,000\n~150,000", cdw: "100,000\n~150,000", noc: "0" },
+      { item: "긴급출동\n(로드서비스) 비용", basic: "20000~", cdw: "0*", noc: "0*" },
       { item: "사고 시\n최대 부담 총액", basic: "400,000+\n위험 매우 높음", cdw: "150,000+\n위험 남아 있음", noc: "0\n*전손 및 특정 부위 손상 제외", emphasize: true }
     ],
     footnotes: [
       "*렌터카 탑승 중 발생한 사고로 운전자 및 동승자가 부상(사망 및 후유장해 포함)을 입은 경우, 구체적인 보상 범위 및 한도(예: 인신상해보험 한도 ¥30,000,000 등, 치료비 포함)는 가입 보험증권 및 보험회사의 심사 결과에 따릅니다.",
-      "*NOC(영업손실비, Non-Operation Charge): 차량 수리 기간 동안 대여할 수 없어 발생하는 영업 손실에 대한 보상 비용입니다.",
-      "*긴급출동(로드서비스) 보상은 사고 발생 시에만 적용됩니다."
+      "*긴급출동(로드서비스) 보상은 교통사고로 차량이 주행 불가능해진 경우에만 적용되며, 1회 한도 150,000엔, 초과분은 임차인이 부담합니다.",
+      "*다음 경우는 CDW 또는 CDW+NOC 가입 시에도 긴급출동 보상 대상이 아니며, 구조비는 임차인이 실비 부담합니다(차량 결함·당 매장 책임 제외):",
+      "① 미끄러짐, 적설·진흙·모래에 빠짐, 바퀴 공회전, 길어깨·눈더미·도랑에 미끄러져 들어갔을 때의 구출. 사고나 차량 손상 여부를 불문합니다.",
+      "② 배터리 방전, 열쇠 분실 또는 차 안에 잠김, 연료 소진."
     ],
     importantTitle: "중요 주의사항",
     importantItems: [
@@ -556,14 +564,16 @@ window.CONTRACT = {
     tableRows: [
       { item: "ค่าเสียหายส่วนแรก\n(ทรัพย์สินบุคคลภายนอก)", basic: "100,000", cdw: "0", noc: "0" },
       { item: "ค่าเสียหายส่วนแรก\n(ตัวรถเช่า)", basic: "150,000", cdw: "0", noc: "0" },
-      { item: "NOC\nค่าขาดรายได้*", basic: "100,000\n~150,000", cdw: "100,000\n~150,000", noc: "0" },
-      { item: "ค่าบริการช่วยเหลือ\nฉุกเฉินบนท้องถนน", basic: "20000~", cdw: "0*", noc: "0" },
+      { item: "NOC\nค่าขาดรายได้", basic: "100,000\n~150,000", cdw: "100,000\n~150,000", noc: "0" },
+      { item: "ค่าบริการช่วยเหลือ\nฉุกเฉินบนท้องถนน", basic: "20000~", cdw: "0*", noc: "0*" },
       { item: "ยอดรับผิดชอบสูงสุด\nกรณีเกิดอุบัติเหตุ", basic: "400,000+\nความเสี่ยงสูงมาก", cdw: "150,000+\nยังมีความเสี่ยง", noc: "0\n*ยกเว้นรถเสียหายทั้งคันและความเสียหายของชิ้นส่วนเฉพาะ", emphasize: true }
     ],
     footnotes: [
       "*หากเกิดอุบัติเหตุระหว่างโดยสารรถเช่า และผู้ขับขี่หรือผู้โดยสารได้รับบาดเจ็บ (รวมถึงเสียชีวิตและทุพพลภาพ) ขอบเขตและวงเงินการชดเชย (เช่น ประกันภัยการบาดเจ็บส่วนบุคคลวงเงินสูงสุด ¥30,000,000 รวมค่ารักษาพยาบาล) ให้เป็นไปตามกรมธรรม์และการพิจารณาของบริษัทประกันภัย",
-      "*NOC (ค่าขาดรายได้, Non-Operation Charge): ค่าชดเชยรายได้ที่สูญเสียไปเนื่องจากไม่สามารถให้เช่ารถได้ในระหว่างการซ่อม",
-      "*การชดเชยค่าบริการช่วยเหลือฉุกเฉินบนท้องถนนใช้เฉพาะกรณีเกิดอุบัติเหตุเท่านั้น"
+      "*การชดเชยค่าบริการช่วยเหลือฉุกเฉินบนท้องถนนใช้เฉพาะกรณีอุบัติเหตุทางจราจรจนรถขับไม่ได้ ครั้งละไม่เกิน 150,000 เยน ส่วนที่เกินผู้เช่าเป็นผู้รับผิดชอบ",
+      "*กรณีต่อไปนี้ไม่ชดเชยแม้ซื้อ CDW หรือ CDW+NOC ค่าช่วยเหลือผู้เช่าต้องชำระตามจริง (ยกเว้นข้อบกพร่องของตัวรถหรือความรับผิดของทางร้าน):",
+      "① การช่วยนำรถออกเมื่อลื่นไถล ติดหิมะ โคลนหรือทราย ล้อหมุนฟรี หรือไถลลงไหล่ทาง กองหิมะ หรือร่องน้ำ ไม่ว่าจะเป็นอุบัติเหตุหรือรถเสียหายหรือไม่",
+      "② แบตเตอรี่หมด กุญแจสูญหายหรือล็อกในรถ น้ำมันหมด"
     ],
     importantTitle: "ข้อควรระวังสำคัญ",
     importantItems: [

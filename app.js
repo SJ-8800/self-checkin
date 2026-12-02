@@ -1387,9 +1387,25 @@
       if (i === 1 || i === 3) {
         drawFuelPlateOnCanvas(ctx, base.width);
       }
-      images.push(canvas.toDataURL("image/jpeg", 0.92));
+      // Same print-safe shrink as the shared PDF (pdf-fill PRINT_SAFE_SCALE),
+      // so nothing sits in the printer's unprintable edge (~5mm).
+      const safe = window.PRINT_SAFE_SCALE || 1;
+      let outCanvas = canvas;
+      if (safe < 1) {
+        outCanvas = document.createElement("canvas");
+        outCanvas.width = canvas.width;
+        outCanvas.height = canvas.height;
+        const octx = outCanvas.getContext("2d", { alpha: false });
+        octx.fillStyle = "#ffffff";
+        octx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+        octx.imageSmoothingQuality = "high";
+        const w = canvas.width * safe, h = canvas.height * safe;
+        octx.drawImage(canvas, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+      }
+      images.push(outCanvas.toDataURL("image/jpeg", 0.92));
       canvas.width = 0;
       canvas.height = 0;
+      if (outCanvas !== canvas) { outCanvas.width = 0; outCanvas.height = 0; }
     }
     if (srcDoc.destroy) await srcDoc.destroy();
     return images;

@@ -706,6 +706,9 @@
     } catch (err) {
       console.warn("Could not set PDF ViewerPreferences.Duplex:", err);
     }
+    // Bare PDF (skipFuelPlate) stays full-size: print-root scales it in CSS and
+    // stampFuelAndPlateOnPdf scales after the overlay. Fallback path scales here.
+    if (!skipFuelPlate) fitPagesToPrintSafeArea(outPdf);
     const out = await outPdf.save();
     return new Blob([out], { type: "application/pdf" });
   }
@@ -739,6 +742,18 @@
     return outPdf;
   }
 
+  // Print-safe area: shrink every page about its centre so all content stays
+  // >= ~16pt (5.6mm) inside each edge; printers commonly cannot print ~5mm/14pt.
+  const PRINT_SAFE_SCALE = 0.97;
+  function fitPagesToPrintSafeArea(pdf) {
+    const s = PRINT_SAFE_SCALE;
+    pdf.getPages().forEach((pg) => {
+      const { width, height } = pg.getSize();
+      pg.scaleContent(s, s);
+      pg.translateContent((width / 2) * (1 - s), (height / 2) * (1 - s));
+    });
+  }
+
   async function stampFuelAndPlateOnPdf(blob, opts) {
     const bytes = await blob.arrayBuffer();
     const pdf = await PDFLib.PDFDocument.load(bytes);
@@ -754,6 +769,7 @@
     [0, 2].forEach((i) => {
       if (pages[i]) drawFuelAndPlate(pages[i], fonts, opts || {}, rgb);
     });
+    fitPagesToPrintSafeArea(pdf);
     const out = await pdf.save();
     return new Blob([out], { type: "application/pdf" });
   }
@@ -762,4 +778,5 @@
   global.stampFuelAndPlateOnPdf = stampFuelAndPlateOnPdf;
   global.contractFuelLabel = contractFuelLabel;
   global.FUEL_PLATE_LAYOUT = FUEL_PLATE_LAYOUT;
+  global.PRINT_SAFE_SCALE = PRINT_SAFE_SCALE;
 })(window);
